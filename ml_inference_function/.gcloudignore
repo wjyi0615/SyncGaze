@@ -1,0 +1,9 @@
+# 배포 패키지에는 서빙에 필요한 파일과 models/만 올린다.
+.gcloudignore
+tests/
+__pycache__/
+.pytest_cache/
+requirements-dev.txt
+release_check.py
+release_samples.json
+README.md
