@@ -7,7 +7,8 @@
 1. 무결성: metadata와 model.pkl 해시 일치, 모든 피처에 검증 규칙 존재 (registry.load)
 2. 스모크 테스트: release_samples.json의 고정 입력이 검증을 통과하고, 예측값이 유한한 0 이상 값
 3. 기준선: 검증 MAE가 평균값 예측(baseline)보다 좋아야 함
-4. 회귀: 같은 데이터로 학습한 현재 버전보다 MAE가 --max-regression 이상 나빠지면 실패
+4. 회귀: 같은 데이터·같은 평가 방식으로 학습한 현재 버전보다 MAE가 --max-regression 이상 나빠지면 실패
+   (현재 버전에 학습 경고가 있으면 그 MAE는 믿을 수 없으므로 비교하지 않음)
 5. 학습 경고(타깃 누수 의심 등): 있으면 실패, --allow-warnings로 명시적으로만 통과
 """
 
@@ -60,6 +61,11 @@ def check(version: str, base: Path, max_regression: float, allow_warnings: bool)
             current = json.loads((base / current_version / "metadata.json").read_text(encoding="utf-8"))
             if current["data"]["sha256"] != meta["data"]["sha256"]:
                 print(f"note: {version} and current {current_version} were trained on different data; MAE not compared")
+            elif current.get("split", {}).get("method") != meta.get("split", {}).get("method"):
+                print(f"note: {version} and current {current_version} were evaluated differently; MAE not compared")
+            elif current.get("warnings"):
+                # 누수 의심 모델의 MAE는 부풀려져 있어서 기준으로 쓰면 정상 모델이 오히려 떨어진다.
+                print(f"note: current {current_version} has training warnings; its MAE is not a valid reference")
             else:
                 limit = current["metrics"]["val_mae"] * (1 + max_regression)
                 if metrics["val_mae"] > limit:

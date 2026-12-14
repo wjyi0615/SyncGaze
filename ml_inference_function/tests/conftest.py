@@ -23,7 +23,7 @@ VALID = {
 
 
 def make_version(base: Path, version: str, constant: float, *, val_mae=5.0, baseline_mae=15.0,
-                 data_sha="same", warnings=None, features=None) -> Path:
+                 data_sha="same", warnings=None, features=None, split=None) -> Path:
     """상수를 예측하는 작은 모델로 버전 폴더를 만든다."""
     features = features or FEATURES
     model = DummyRegressor(strategy="constant", constant=constant).fit([[0.0] * len(features)], [constant])
@@ -33,7 +33,7 @@ def make_version(base: Path, version: str, constant: float, *, val_mae=5.0, base
     meta = {
         "version": version, "features": features, "created_at": "2026-12-14T00:00:00+00:00",
         "git_commit": "test", "sklearn_version": "test",
-        "data": {"sha256": data_sha}, "warnings": warnings or [],
+        "data": {"sha256": data_sha}, "warnings": warnings or [], "split": split or {"method": "holdout"},
         "metrics": {"val_mae": val_mae, "baseline_mae": baseline_mae},
         "model_sha256": registry.sha256_file(out / "model.pkl"),
     }

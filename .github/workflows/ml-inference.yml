@@ -26,5 +26,4 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q tests
       - name: Release check for the version in models/CURRENT
-        # v1은 타깃 누수 경고(targetsHit == score)를 알고 있는 상태로 서빙 중이라 경고만 허용한다.
-        run: python release_check.py "$(cat models/CURRENT)" --allow-warnings
+        run: python release_check.py "$(cat models/CURRENT)"
