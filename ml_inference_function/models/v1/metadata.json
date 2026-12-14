@@ -1,0 +1,42 @@
+{
+  "version": "v1",
+  "created_at": "2026-12-14T03:46:21+00:00",
+  "git_commit": "258512b45b988ce2877d9e972998d137f11f8652",
+  "git_dirty": false,
+  "model_type": "sklearn.ensemble.RandomForestRegressor",
+  "params": {
+    "n_estimators": 400,
+    "random_state": 42
+  },
+  "sklearn_version": "1.5.2",
+  "features": [
+    "accuracy",
+    "mouseAccuracy",
+    "gazeAccuracy",
+    "avgReactionTime_ms",
+    "targetsHit",
+    "totalTargets",
+    "timePerTarget_s"
+  ],
+  "target": "score",
+  "data": {
+    "path": "analysis/session_features_local.csv",
+    "sha256": "e8b2d7c4bbb21aa2eac13e9e4ef152e8726b69f0ab4d0de08ab7af2be305d0af",
+    "rows": 43,
+    "imputed_values": 0
+  },
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "train_rows": 34,
+    "val_rows": 9
+  },
+  "metrics": {
+    "val_mae": 1.6344,
+    "baseline_mae": 15.1993
+  },
+  "warnings": [
+    "feature 'targetsHit' is identical to target 'score' (target leakage)"
+  ],
+  "model_sha256": "951b3ad88cb0677e948b215bd571cd2cca4c30d39d1ea106f22744463c6def2e"
+}
