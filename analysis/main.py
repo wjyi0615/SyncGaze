@@ -20,8 +20,9 @@ import joblib
 import pandas as pd
 import sklearn
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.dummy import DummyRegressor
 from sklearn.metrics import mean_absolute_error
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupKFold, KFold, cross_val_predict
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SERVING_DIR = REPO_ROOT / "ml_inference_function"
@@ -30,11 +31,13 @@ sys.path.insert(0, str(SERVING_DIR))
 from registry import sha256_file  # noqa: E402
 from validation import load_rules  # noqa: E402
 
-DEFAULT_FEATURES = [
-    "accuracy", "mouseAccuracy", "gazeAccuracy", "avgReactionTime_ms",
-    "targetsHit", "totalTargets", "timePerTarget_s",
-]
+# score(= 맞힌 타깃 수)에서 계산되는 피처는 쓰지 않는다.
+#   targetsHit == score, accuracy = targetsHit / totalTargets * 100,
+#   totalTargets = 맞힌 수 + 놓친 수, timePerTarget_s = 60 / totalTargets
+DEFAULT_FEATURES = ["mouseAccuracy", "gazeAccuracy", "avgReactionTime_ms"]
 TARGET = "score"
+GROUP_COLUMN = "participantLabel"  # 같은 사람이 학습과 검증에 동시에 들어가지 않게 나누는 기준
+N_SPLITS = 4
 LEAKAGE_CORR = 0.99
 
 
@@ -77,10 +80,21 @@ def train(version: str, data: Path, features: list[str], models_dir: Path, seed:
     y = df[TARGET].to_numpy(dtype=float)
 
     params = {"n_estimators": 400, "random_state": seed}
-    Xtr, Xv, ytr, yv = train_test_split(X, y, test_size=0.2, random_state=seed)
-    model = RandomForestRegressor(**params).fit(Xtr, ytr)
-    val_mae = float(mean_absolute_error(yv, model.predict(Xv)))
-    baseline_mae = float(mean_absolute_error(yv, [ytr.mean()] * len(yv)))
+    # 데이터가 적어서 한 번의 holdout은 분할 운에 크게 흔들린다. 교차검증의 out-of-fold 예측으로 평가하고,
+    # 그룹 열이 있으면 참가자 단위로 나눈다. 최종 모델은 전체 데이터로 학습한다.
+    if GROUP_COLUMN in df.columns:
+        groups = df[GROUP_COLUMN].astype(str).to_numpy()
+        n_splits = min(N_SPLITS, len(set(groups)))
+        cv, cv_kwargs = GroupKFold(n_splits), {"groups": groups}
+        split = {"method": "GroupKFold", "n_splits": n_splits, "group_column": GROUP_COLUMN, "groups": len(set(groups))}
+    else:
+        cv, cv_kwargs = KFold(N_SPLITS, shuffle=True, random_state=seed), {}
+        split = {"method": "KFold", "n_splits": N_SPLITS, "random_state": seed}
+    oof = cross_val_predict(RandomForestRegressor(**params), X, y, cv=cv, **cv_kwargs)
+    oof_base = cross_val_predict(DummyRegressor(), X, y, cv=cv, **cv_kwargs)
+    val_mae = float(mean_absolute_error(y, oof))
+    baseline_mae = float(mean_absolute_error(y, oof_base))
+    model = RandomForestRegressor(**params).fit(X, y)
 
     out.mkdir(parents=True)
     joblib.dump(model, out / "model.pkl")
@@ -102,7 +116,7 @@ def train(version: str, data: Path, features: list[str], models_dir: Path, seed:
             "rows": int(len(df)),
             "imputed_values": n_imputed,
         },
-        "split": {"test_size": 0.2, "random_state": seed, "train_rows": int(len(ytr)), "val_rows": int(len(yv))},
+        "split": split,
         "metrics": {"val_mae": round(val_mae, 4), "baseline_mae": round(baseline_mae, 4)},
         "warnings": leakage_warnings(df, features),
         "model_sha256": sha256_file(out / "model.pkl"),

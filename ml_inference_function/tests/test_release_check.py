@@ -32,3 +32,18 @@ def test_training_warnings_block_unless_explicitly_allowed(models):
 def test_integrity_failure_is_reported(models):
     (models / "v2" / "model.pkl").write_bytes(b"tampered")
     assert release_check.check("v2", models, 0.10, False)[0].startswith("integrity")
+
+
+def test_current_with_warnings_is_not_a_regression_reference(models):
+    import json
+    meta_path = models / "v1" / "metadata.json"
+    meta = json.loads(meta_path.read_text())
+    meta["warnings"] = ["feature 'targetsHit' is identical to target"]
+    meta_path.write_text(json.dumps(meta))
+    make_version(models, "v3", 5.0, val_mae=12.0)  # 누수 모델(5.0)보다 나빠 보이지만 정상
+    assert release_check.check("v3", models, 0.10, False) == []
+
+
+def test_different_evaluation_method_is_not_compared(models):
+    make_version(models, "v3", 5.0, val_mae=12.0, split={"method": "GroupKFold"})
+    assert release_check.check("v3", models, 0.10, False) == []
