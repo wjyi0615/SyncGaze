@@ -1,0 +1,29 @@
+[
+  {
+    "accuracy": 32.43,
+    "mouseAccuracy": 22.1,
+    "gazeAccuracy": 12.12,
+    "avgReactionTime_ms": 1148.28,
+    "targetsHit": 12,
+    "totalTargets": 37,
+    "timePerTarget_s": 1.6216
+  },
+  {
+    "accuracy": 84.44,
+    "mouseAccuracy": 52.86,
+    "gazeAccuracy": 4.2,
+    "avgReactionTime_ms": 1198.96,
+    "targetsHit": 38,
+    "totalTargets": 45,
+    "timePerTarget_s": 1.3333
+  },
+  {
+    "accuracy": 98.57,
+    "mouseAccuracy": 46.12,
+    "gazeAccuracy": 3.64,
+    "avgReactionTime_ms": 794.19,
+    "targetsHit": 69,
+    "totalTargets": 70,
+    "timePerTarget_s": 0.8571
+  }
+]

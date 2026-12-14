@@ -235,6 +235,9 @@ export const predictSessionPerformance = functions.firestore
 
     const features = buildFeatureVector(data);
     let predictedScore = null;
+    // 어떤 경로로 점수가 나왔는지 남겨, 모델 교체·롤백 후에도 점수 출처를 추적할 수 있게 한다.
+    let predictionSource = null;
+    let predictionModelVersion = null;
 
     if (MODEL_ENDPOINT) {
       try {
@@ -249,6 +252,8 @@ export const predictSessionPerformance = functions.firestore
         const payload = await resp.json();
         if (typeof payload.predictedScore === 'number') {
           predictedScore = payload.predictedScore;
+          predictionSource = 'model';
+          predictionModelVersion = typeof payload.modelVersion === 'string' ? payload.modelVersion : null;
         }
       } catch (err) {
         console.error('Model endpoint failed, using fallback:', err);
@@ -257,16 +262,20 @@ export const predictSessionPerformance = functions.firestore
 
     if (predictedScore === null && USE_PCA_SCORING) {
       predictedScore = pcaScorePrediction(features);
+      predictionSource = 'pca';
     }
 
     if (predictedScore === null) {
       predictedScore = fallbackScorePrediction(features);
+      predictionSource = 'heuristic';
     }
 
     // 세션 문서 업데이트
     await change.after.ref.set(
       {
         predictedScore,
+        predictionSource,
+        predictionModelVersion,
         session: {
           ...data.session,
           predictedScore,

@@ -1,0 +1,10 @@
+{
+  "_comment": "서빙 입력 검증 규칙. 학습(analysis/main.py)과 서빙(main.py)이 이 파일 하나를 같이 읽는다. 값 범위는 관측값이 아니라 지표의 정의역 기준이다.",
+  "accuracy": {"min": 0, "max": 100, "unit": "%"},
+  "mouseAccuracy": {"min": 0, "max": 100, "unit": "%"},
+  "gazeAccuracy": {"min": 0, "max": 100, "unit": "%"},
+  "avgReactionTime_ms": {"min": 0, "max": 10000, "unit": "ms"},
+  "targetsHit": {"min": 0, "max": 1000, "integer": true},
+  "totalTargets": {"min": 1, "max": 1000, "integer": true},
+  "timePerTarget_s": {"min": 0, "max": 60, "unit": "s"}
+}

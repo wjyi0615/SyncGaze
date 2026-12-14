@@ -1,0 +1,30 @@
+name: ml-inference
+
+on:
+  push:
+    branches: [main]
+    paths: ["ml_inference_function/**", "analysis/main.py", ".github/workflows/ml-inference.yml"]
+  pull_request:
+    paths: ["ml_inference_function/**", "analysis/main.py", ".github/workflows/ml-inference.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml_inference_function
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"  # Cloud Functions 런타임(python311)과 맞춘다
+          cache: pip
+          cache-dependency-path: ml_inference_function/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q tests
+      - name: Release check for the version in models/CURRENT
+        # v1은 타깃 누수 경고(targetsHit == score)를 알고 있는 상태로 서빙 중이라 경고만 허용한다.
+        run: python release_check.py "$(cat models/CURRENT)" --allow-warnings
