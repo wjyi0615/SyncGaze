@@ -1,59 +1,33 @@
-// backend/src/routes/generateReport.js
-import dotenv from 'dotenv';
-dotenv.config();
+import { generateText, LlmError } from '../services/llmClient.js';
 
-export const generateReportRoute = async (req, res) => {
+const MAX_TOKENS = 4000;
+
+export const createGenerateReportRoute = (generate = generateText) => async (req, res) => {
+  const prompt = req.body?.prompt;
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    return res.status(400).json({ error: 'Prompt is required' });
+  }
+
   try {
-    const { prompt, model = 'claude-sonnet-4-20250514', max_tokens = 2000 } = req.body;
-
-    if (!prompt) {
-      return res.status(400).json({ error: 'Prompt is required' });
-    }
-
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      console.error('ANTHROPIC_API_KEY not found in environment variables');
-      return res.status(500).json({ error: 'Server configuration error' });
-    }
-
-    console.log('Calling Claude API...');
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens,
-        messages: [
-          {
-            role: 'user',
-            content: prompt,
-          },
-        ],
-      }),
+    // 모델은 서버 환경변수로 정한다. 클라이언트가 보낸 model은 쓰지 않는다.
+    const result = await generate({ prompt, maxTokens: MAX_TOKENS });
+    return res.json({
+      content: [{ type: 'text', text: result.text }], // 기존 프론트엔드가 읽는 형식
+      requestId: result.requestId,
+      provider: result.provider,
+      model: result.model,
+      fallback: result.fallback,
     });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Claude API error:', response.status, errorText);
-      return res.status(response.status).json({ 
-        error: 'Claude API request failed',
-        details: errorText 
-      });
-    }
-
-    const data = await response.json();
-    console.log('Claude API response received successfully');
-    
-    res.json(data);
   } catch (error) {
-    console.error('Error in generateReportRoute:', error);
-    res.status(500).json({ 
-      error: 'Internal server error',
-      message: error.message 
-    });
+    if (error instanceof LlmError && error.type === 'refusal') {
+      return res.status(422).json({ error: 'The model declined this request' });
+    }
+    if (error instanceof LlmError && error.type === 'all_failed') {
+      return res.status(502).json({ error: 'Report generation failed' });
+    }
+    console.error('generateReport error:', error);
+    return res.status(500).json({ error: 'Server configuration error' });
   }
 };
+
+export const generateReportRoute = createGenerateReportRoute();

@@ -46,7 +46,8 @@ app.use((err, req, res, next) => { // eslint-disable-line @typescript-eslint/no-
 });
 
 // Firebase Cloud Function으로 내보내기
-export const api = onRequest(app);
+// 리포트 생성은 LLM 제공사 두 곳을 차례로 기다릴 수 있어(각 45초) 기본 60초보다 길게 둔다.
+export const api = onRequest({ timeoutSeconds: 120 }, app);
 
 const DEFAULT_ALIAS_PREFIX = 'user';
 
