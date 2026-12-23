@@ -5,7 +5,9 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "try-llm": "node scripts/try-llm.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

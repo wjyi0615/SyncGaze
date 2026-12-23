@@ -100,7 +100,7 @@ const calculatePercentiles = (metrics: {
   return { reactionTimePercentile, overlapScorePercentile, gazeReactionTimePercentile, gazeAimLatencyPercentile };
 };
 
-// Generate performance report using Claude API via backend
+// Generate performance report via backend (Claude, falling back to OpenAI)
 export const generatePerformanceReport = async (
   params: GenerateReportParams
 ): Promise<PerformanceReport> => {
@@ -155,11 +155,7 @@ Markdown 형식으로 출력해주세요. 헤더는 ##을 사용하고, 각 섹�
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        prompt,
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 2000,
-      }),
+      body: JSON.stringify({ prompt }),
     });
 
     if (!response.ok) {
