@@ -40,6 +40,6 @@ Set `VITE_API_BASE_URL` (or `VITE_BACKEND_URL`) in the frontend `.env` to point 
 모델과 순서는 `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `LLM_PROVIDER_ORDER`로 코드 수정 없이 바꿉니다. 키가 하나만 있으면 그 제공사만 씁니다.
 
 테스트는 `npm test`(가짜 응답 사용, API 키 필요 없음)로 돌립니다.
-실제 API는 `backend/.env`에 키를 넣고 `npm run try-llm`으로 확인합니다. `npm run try-llm -- --break-claude`는 잘못된 Claude 키를 써서 OpenAI로 넘어가는지 보여 줍니다.
+실제 API는 `backend/.env`에 키를 넣고 `npm run try-llm`으로 확인합니다. `npm run try-llm -- --break-claude`는 잘못된 Claude 키를 써서 OpenAI로 넘어가는지 보여 줍니다. GitHub에서는 저장소 Secrets에 두 키를 넣고 [`llm-live-check`](../.github/workflows/llm-live-check.yml)를 실행합니다.
 
 **한계**: 재시도, 비용 상한, 스트리밍은 없습니다. 이 엔드포인트에는 로그인 확인이 없으므로, 공개 배포 전에 인증과 호출 제한이 필요합니다.

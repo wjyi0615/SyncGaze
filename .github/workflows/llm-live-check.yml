@@ -1,0 +1,38 @@
+name: llm-live-check
+
+# 실제 Claude·OpenAI API를 두 번 부른다. 비용이 들기 때문에 자동으로 돌지 않는다.
+# PR에 live-llm 라벨을 붙이거나 Actions 탭에서 직접 실행한다.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'live-llm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-package-lock --ignore-scripts
+      - name: Claude 정상 호출
+        run: npm run try-llm -- --expect=anthropic
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - name: Claude 실패 시 OpenAI 전환
+        if: ${{ !cancelled() }}
+        run: npm run try-llm -- --break-claude --expect=openai
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

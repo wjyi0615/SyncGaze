@@ -11,6 +11,11 @@ try {
     prompt: 'FPS 에임 연습 팁을 한 문장으로 알려줘.', maxTokens: 1000, env,
   });
   console.log('\n응답:', text, '\n정보:', info);
+  const expected = process.argv.find((arg) => arg.startsWith('--expect='))?.slice('--expect='.length);
+  if (expected && info.provider !== expected) {
+    console.error(`${expected}가 답해야 하는데 ${info.provider}가 답했습니다.`);
+    process.exitCode = 1;
+  }
 } catch (error) {
   console.error(`실패 (${error.type}): ${error.message}`);
   process.exitCode = 1;
