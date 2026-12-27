@@ -17,7 +17,8 @@
   "target": "score",
   "data": {
     "path": "analysis/session_features_local.csv",
-    "sha256": "e8b2d7c4bbb21aa2eac13e9e4ef152e8726b69f0ab4d0de08ab7af2be305d0af",
+    "sha256": "bef38fe6de014971786d344dba27d3fb48f149a3c46e315a325f8065badbd870",
+    "note": "2026-12-27 participantLabel을 참가자 번호로 익명화하며 해시 갱신. 다른 열은 학습 때와 같음",
     "rows": 43,
     "imputed_values": 0
   },
